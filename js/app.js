@@ -2,8 +2,11 @@
 (function () {
   "use strict";
 
-  const Q = window.QUESTIONS;
-  const T = window.TOPICS;
+  // Filled from questions.xlsx at startup (see js/data.js).
+  let SETS = [];   // [{ key, label, name, description, ai, questions }]
+  let SET = null;  // the currently selected set
+  let Q = [];      // SET.questions
+  let T = {};
   const LETTERS = ["A", "B", "C", "D", "E"];
   const EXAM_MINUTES = 60;
   const app = document.getElementById("app");
@@ -19,8 +22,35 @@
     set(key, val) { try { localStorage.setItem("usajaio:" + key, JSON.stringify(val)); } catch (e) {} },
     del(key) { try { localStorage.removeItem("usajaio:" + key); } catch (e) {} },
   };
-  const getProgress = () => store.get("progress", {});
-  const setProgress = (p) => store.set("progress", p);
+  // Practice progress is tracked separately for each question set.
+  const getProgress = (key) => store.get("progress:" + (key || SET.key), {});
+  const setProgress = (p) => store.set("progress:" + SET.key, p);
+
+  // ---------- Question sets ----------
+  const findSet = (key) => SETS.find((s) => s.key === key);
+  function useSet(key) {
+    SET = findSet(key) || SETS[0];
+    Q = SET.questions;
+    store.set("set", SET.key);
+  }
+  const setIcon = (s) => (s.ai ? "🤖" : "📘");
+  const aiBadge = (s) => (s.ai ? `<span class="pill pill-ai" title="Written by AI. Not an official question.">🤖 AI-generated</span>` : "");
+  // Segmented switch between sets. onPick(key) is called after the set changes.
+  function setPicker(id) {
+    if (SETS.length < 2) return "";
+    return `<div class="seg set-seg" id="${id}" role="tablist" aria-label="Question set">
+      ${SETS.map((s) => `<button class="${s.key === SET.key ? "on" : ""}" data-set="${s.key}" role="tab" aria-selected="${s.key === SET.key}">${setIcon(s)} ${s.label}</button>`).join("")}
+    </div>`;
+  }
+  function wireSetPicker(id, onPick) {
+    const el = document.getElementById(id);
+    if (!el) return;
+    el.querySelectorAll("[data-set]").forEach((b) => (b.onclick = () => {
+      if (b.dataset.set === SET.key) return;
+      useSet(b.dataset.set);
+      onPick(SET.key);
+    }));
+  }
 
   // ---------- Utilities ----------
   const byId = (id) => Q.find((q) => q.id === id);
@@ -78,6 +108,7 @@
     document.onkeydown = null;
     const { path, params } = parseHash();
     window.scrollTo(0, 0);
+    if (params.get("set") && findSet(params.get("set"))) useSet(params.get("set"));
     if (path === "practice") return viewPractice(params);
     if (path === "exam") return viewExam();
     if (path === "results") return viewResults(params);
@@ -110,13 +141,17 @@
   }
 
   // ---------- Home ----------
+  function setStats(s) {
+    const prog = getProgress(s.key);
+    const tried = s.questions.filter((q) => prog[q.id]).length;
+    const solved = s.questions.filter((q) => prog[q.id] && prog[q.id].correct).length;
+    const exams = store.get("history", []).filter((a) => (a.set || "sample") === s.key);
+    const best = exams.length ? Math.max(...exams.map((a) => a.score)) : null;
+    return { tried, solved, best };
+  }
+
   function viewHome() {
     setActiveNav("home");
-    const prog = getProgress();
-    const attempted = Object.keys(prog).length;
-    const correct = Object.values(prog).filter((p) => p.correct).length;
-    const history = store.get("history", []);
-    const best = history.length ? Math.max(...history.map((x) => x.score)) : null;
     const counts = topicCounts();
 
     app.innerHTML = `
@@ -124,16 +159,40 @@
         <div class="hero-text">
           <p class="eyebrow">USA Junior AI Olympiad · Junior Division</p>
           <h1>Get ready for the <span class="accent">USA-J-AIO</span></h1>
-          <p class="lead">Practice all 40 official sample problems with worked explanations, then take a timed mock exam: 40 questions in 60 minutes.</p>
+          <p class="lead">Practice with the official sample problems or an AI-generated mock test, read a worked explanation for every question, and take timed mock exams: 40 questions in 60 minutes.</p>
           <div class="cta">
             <a class="btn primary" href="#/practice">Start practicing</a>
             <a class="btn" href="#/exam">Take a mock exam</a>
           </div>
         </div>
-        <div class="panel stats">
-          <div class="stat"><span class="stat-num">${attempted}<small>/40</small></span><span class="stat-label">Practiced</span></div>
-          <div class="stat"><span class="stat-num">${correct}</span><span class="stat-label">Solved</span></div>
-          <div class="stat"><span class="stat-num">${best == null ? "—" : best + "<small>/40</small>"}</span><span class="stat-label">Best exam</span></div>
+      </section>
+
+      <section>
+        <h2>Choose your questions</h2>
+        <div class="grid sets">
+          ${SETS.map((s) => {
+            const st = setStats(s);
+            return `
+            <div class="panel set-card ${s.ai ? "is-ai" : "is-official"} ${s.key === SET.key ? "current" : ""}">
+              <div class="set-top">
+                <span class="set-icon">${setIcon(s)}</span>
+                <span class="pill ${s.ai ? "pill-ai" : "pill-official"}">${s.ai ? "AI-generated" : "Official"}</span>
+                ${s.key === SET.key ? `<span class="muted small set-current">Selected</span>` : ""}
+              </div>
+              <h3>${s.name}</h3>
+              <p class="muted">${s.description}</p>
+              <div class="set-stats">
+                <span><b>${s.questions.length}</b> questions</span>
+                <span><b>${st.tried}</b> practiced</span>
+                <span><b>${st.solved}</b> solved</span>
+                <span>Best exam <b>${st.best == null ? "—" : `${st.best}/${s.questions.length}`}</b></span>
+              </div>
+              <div class="set-actions">
+                <a class="btn primary small" href="#/practice?set=${s.key}">Practice</a>
+                <a class="btn small" href="#/exam?set=${s.key}">Mock exam</a>
+              </div>
+            </div>`;
+          }).join("")}
         </div>
       </section>
 
@@ -147,7 +206,7 @@
       </section>
 
       <section>
-        <h2>Topics</h2>
+        <h2>Topics <span class="muted small">· ${SET.name}</span></h2>
         <div class="grid topics">
           ${Object.entries(T).map(([k, t]) => `
             <a class="topic-tile" href="#/practice?topic=${k}">
@@ -193,6 +252,7 @@
 
     const counts = topicCounts();
     app.innerHTML = `
+      ${SETS.length > 1 ? `<div class="set-bar">${setPicker("setPick")}</div>` : ""}
       <div class="filters">
         <label class="select">
           <select id="topicSel" aria-label="Topic">
@@ -231,7 +291,7 @@
         <article class="panel q-panel">
           <header class="panel-head">
             <h2>Practice: ${T[q.topic].name}</h2>
-            <span class="muted">Problem ${q.id}</span>
+            <span class="head-right">${aiBadge(SET)}<span class="muted">Problem ${q.id}</span></span>
           </header>
           <div class="stem">${q.stem}</div>
         </article>
@@ -255,6 +315,7 @@
 
     renderMath();
     wirePopover("palBtn", "palPop");
+    wireSetPicker("setPick", () => { if (location.hash === "#/practice") route(); else location.hash = "#/practice"; });
     document.getElementById("topicSel").onchange = (e) => { location.hash = link({ topic: e.target.value, q: "" }); };
     document.getElementById("rand").onclick = () => {
       const others = list.filter((x) => x.id !== qid);
@@ -321,6 +382,7 @@
     setActiveNav("exam");
     const ex = getExam();
     if (!ex) return examIntro();
+    useSet(ex.set || "sample"); // an exam in progress always uses its own set
     if (ex.endsAt - Date.now() <= 0) return submitExam(true);
     examRunner(ex);
   }
@@ -329,9 +391,15 @@
     app.innerHTML = `
       <div class="page-head"><h1>Mock exam</h1><p class="muted">Simulate the real USA-J-AIO.</p></div>
       <div class="panel intro">
+        ${SETS.length > 1 ? `
+        <div class="intro-set">
+          <h3>Question set</h3>
+          ${setPicker("examSet")}
+          <p class="muted small">${SET.description}</p>
+        </div>` : ""}
         <h3>Instructions</h3>
         <ul>
-          <li>This exam contains <b>40 questions</b>. You have <b>60 minutes</b>.</li>
+          <li>This exam contains <b>${Q.length} questions</b> from <b>${SET.name}</b>. You have <b>60 minutes</b>.</li>
           <li>Every question is multiple choice. Exactly one answer is correct.</li>
           <li>You can move between questions, change answers, and flag questions to revisit.</li>
           <li>The exam submits itself when time runs out. Refreshing the page keeps your answers and the timer.</li>
@@ -340,10 +408,14 @@
         <label class="check"><input type="checkbox" id="shuffle"> Shuffle question order</label>
         <div class="a-actions left"><button class="btn primary big" id="start">Start the 60-minute exam</button></div>
       </div>`;
+    wireSetPicker("examSet", () => {
+      if (location.hash !== "#/exam") history.replaceState(null, "", "#/exam");
+      examIntro();
+    });
     document.getElementById("start").onclick = () => {
       const order = document.getElementById("shuffle").checked ? shuffle(Q.map((q) => q.id)) : Q.map((q) => q.id);
       const now = Date.now();
-      const ex = { startedAt: now, endsAt: now + EXAM_MINUTES * 60 * 1000, order, answers: {}, flags: {}, cur: 0 };
+      const ex = { set: SET.key, startedAt: now, endsAt: now + EXAM_MINUTES * 60 * 1000, order, answers: {}, flags: {}, cur: 0 };
       setExam(ex);
       examRunner(ex);
     };
@@ -358,13 +430,13 @@
       app.innerHTML = `
         <div class="panel status sticky">
           ${progressBar(pct)}
-          <div class="status-mid">Question ${ex.cur + 1} of 40</div>
+          <div class="status-mid">Question ${ex.cur + 1} of ${ex.order.length}</div>
           <div class="status-right">
             <span class="timer" id="timer">--:--</span>
             <div class="pop-wrap">
               <button class="icon-btn" id="palBtn" title="All questions" aria-label="All questions">▦</button>
               <div class="popover" id="palPop" hidden>
-                <div class="pop-title">${answered}/40 answered · ${Object.keys(ex.flags).length} flagged</div>
+                <div class="pop-title">${answered}/${ex.order.length} answered · ${Object.keys(ex.flags).length} flagged</div>
                 <div class="palette">${ex.order.map((id, i) =>
                   `<button class="pal ${ex.answers[id] ? "answered" : ""} ${ex.flags[id] ? "flagged" : ""} ${i === ex.cur ? "current" : ""}" data-i="${i}">${i + 1}</button>`).join("")}</div>
               </div>
@@ -376,6 +448,7 @@
           <article class="panel q-panel">
             <header class="panel-head">
               <h2>Question ${ex.cur + 1}</h2>
+              ${aiBadge(SET)}
               <button class="flag ${ex.flags[q.id] ? "on" : ""}" id="flag">${ex.flags[q.id] ? "🚩 Flagged" : "⚐ Flag"}</button>
             </header>
             <div class="stem">${q.stem}</div>
@@ -434,10 +507,11 @@
     document.onkeydown = null;
     const ex = getExam();
     if (!ex) { location.hash = "#/exam"; return; }
+    useSet(ex.set || "sample");
     const finishedAt = Math.min(Date.now(), ex.endsAt);
     let score = 0;
     Q.forEach((q) => { if (ex.answers[q.id] === q.answer) score++; });
-    const attempt = { id: Date.now(), date: new Date().toISOString(), score, seconds: Math.round((finishedAt - ex.startedAt) / 1000), answers: ex.answers, timedOut: !!timedOut };
+    const attempt = { id: Date.now(), date: new Date().toISOString(), set: SET.key, score, total: Q.length, seconds: Math.round((finishedAt - ex.startedAt) / 1000), answers: ex.answers, timedOut: !!timedOut };
     const history = store.get("history", []);
     history.unshift(attempt);
     store.set("history", history.slice(0, 20));
@@ -446,10 +520,10 @@
   }
 
   // ---------- Results ----------
-  function topicBars(rows) {
+  function topicBars(rows, setKey) {
     return `<div class="topic-bars">${rows.map(([k, ok, n]) => {
       const p = n ? Math.round((ok / n) * 100) : 0;
-      return `<a class="tbar" href="#/practice?topic=${k}">
+      return `<a class="tbar" href="#/practice?topic=${k}&set=${setKey}">
         <span class="tbar-name">${T[k].icon} ${T[k].name}</span>
         <span class="tbar-track"><span class="tbar-fill ${p >= 80 ? "hi" : p >= 50 ? "mid" : "lo"}" style="width:${p}%"></span></span>
         <span class="tbar-val">${ok}/${n}</span></a>`;
@@ -463,38 +537,40 @@
     const at = history.find((x) => x.id === id) || history[0];
     if (!at) { app.innerHTML = `<div class="panel empty">No exam results yet. <a href="#/exam">Take a mock exam</a>.</div>`; return; }
 
-    const pct = Math.round((at.score / Q.length) * 100);
+    const S = findSet(at.set || "sample") || SETS[0];
+    const AQ = S.questions;
+    const pct = Math.round((at.score / (at.total || AQ.length)) * 100);
     const byTopic = {};
-    Q.forEach((q) => { const b = (byTopic[q.topic] = byTopic[q.topic] || { n: 0, ok: 0 }); b.n++; if (at.answers[q.id] === q.answer) b.ok++; });
+    AQ.forEach((q) => { const b = (byTopic[q.topic] = byTopic[q.topic] || { n: 0, ok: 0 }); b.n++; if (at.answers[q.id] === q.answer) b.ok++; });
     const show = params.get("show") || "wrong";
-    const rows = Q.filter((q) => show === "all" || at.answers[q.id] !== q.answer);
+    const rows = AQ.filter((q) => show === "all" || at.answers[q.id] !== q.answer);
 
     app.innerHTML = `
-      <div class="page-head"><h1>Exam results</h1><p class="muted">${new Date(at.date).toLocaleString()}${at.timedOut ? " · submitted automatically when time ran out" : ""}</p></div>
+      <div class="page-head"><h1>Exam results ${aiBadge(S)}</h1><p class="muted">${S.name} · ${new Date(at.date).toLocaleString()}${at.timedOut ? " · submitted automatically when time ran out" : ""}</p></div>
       <div class="panel result-top">
-        <div class="score-ring" style="--p:${pct}"><div><span class="big-num">${at.score}</span><span class="muted">/ 40</span></div></div>
+        <div class="score-ring" style="--p:${pct}"><div><span class="big-num">${at.score}</span><span class="muted">/ ${at.total || 40}</span></div></div>
         <div class="result-meta">
           <div class="stat"><span class="stat-num">${pct}%</span><span class="stat-label">Score</span></div>
           <div class="stat"><span class="stat-num">${fmtTime(at.seconds)}</span><span class="stat-label">Time used</span></div>
-          <div class="stat"><span class="stat-num">${Q.length - Object.keys(at.answers).length}</span><span class="stat-label">Left blank</span></div>
+          <div class="stat"><span class="stat-num">${AQ.length - Object.keys(at.answers).length}</span><span class="stat-label">Left blank</span></div>
         </div>
       </div>
       <section>
         <h2>By topic</h2>
-        <div class="panel">${topicBars(Object.entries(byTopic).sort((a, b) => a[1].ok / a[1].n - b[1].ok / b[1].n).map(([k, b]) => [k, b.ok, b.n]))}
+        <div class="panel">${topicBars(Object.entries(byTopic).sort((a, b) => a[1].ok / a[1].n - b[1].ok / b[1].n).map(([k, b]) => [k, b.ok, b.n]), S.key)}
         <p class="muted small">Weakest topics are listed first. Click one to practice it.</p></div>
       </section>
       <section>
         <div class="row-between">
           <h2>Review</h2>
           <div class="seg">
-            <a class="${show === "wrong" ? "on" : ""}" href="#/results?id=${at.id}&show=wrong">Missed (${Q.length - at.score})</a>
-            <a class="${show === "all" ? "on" : ""}" href="#/results?id=${at.id}&show=all">All 40</a>
+            <a class="${show === "wrong" ? "on" : ""}" href="#/results?id=${at.id}&show=wrong">Missed (${AQ.length - at.score})</a>
+            <a class="${show === "all" ? "on" : ""}" href="#/results?id=${at.id}&show=all">All ${AQ.length}</a>
           </div>
         </div>
         ${rows.length ? rows.map((q) => reviewItem(q, at.answers[q.id])).join("") : `<div class="panel empty">🎉 Perfect. Nothing to review.</div>`}
       </section>
-      <div class="a-actions"><a class="btn primary" href="#/exam">Take another exam</a><a class="btn ghost" href="#/history">All attempts</a></div>`;
+      <div class="a-actions"><a class="btn primary" href="#/exam?set=${S.key}">Take another exam</a><a class="btn ghost" href="#/history">All attempts</a></div>`;
     renderMath();
   }
 
@@ -519,10 +595,15 @@
   function viewHistory() {
     setActiveNav("history");
     const history = store.get("history", []);
-    const prog = getProgress();
-    const counts = topicCounts();
-    const pb = {};
-    Object.entries(prog).forEach(([id, p]) => { const q = byId(+id); if (!q) return; pb[q.topic] = (pb[q.topic] || 0) + (p.correct ? 1 : 0); });
+    const setName = (a) => { const s = findSet(a.set || "sample"); return s ? `${setIcon(s)} ${s.label}` : a.set; };
+    const mastery = (s) => {
+      const prog = getProgress(s.key), counts = {}, ok = {};
+      s.questions.forEach((q) => {
+        counts[q.topic] = (counts[q.topic] || 0) + 1;
+        if (prog[q.id] && prog[q.id].correct) ok[q.topic] = (ok[q.topic] || 0) + 1;
+      });
+      return topicBars(Object.keys(T).filter((k) => counts[k]).map((k) => [k, ok[k] || 0, counts[k]]), s.key);
+    };
 
     app.innerHTML = `
       <div class="page-head"><h1>My progress</h1><p class="muted">Saved only in this browser.</p></div>
@@ -531,11 +612,11 @@
         ${history.length ? `
           <div class="panel">
             <div class="spark">${history.slice().reverse().map((a) =>
-              `<a href="#/results?id=${a.id}" class="spark-bar" style="height:${Math.max(4, (a.score / 40) * 100)}%" title="${a.score}/40 · ${new Date(a.date).toLocaleDateString()}"></a>`).join("")}</div>
+              `<a href="#/results?id=${a.id}" class="spark-bar" style="height:${Math.max(4, (a.score / (a.total || 40)) * 100)}%" title="${a.score}/${a.total || 40} · ${new Date(a.date).toLocaleDateString()}"></a>`).join("")}</div>
             <table class="data wide">
-              <thead><tr><th>Date</th><th>Score</th><th>Time</th><th></th></tr></thead>
+              <thead><tr><th>Date</th><th>Set</th><th>Score</th><th>Time</th><th></th></tr></thead>
               <tbody>${history.map((a) => `
-                <tr><td>${new Date(a.date).toLocaleString()}</td><td><b>${a.score}</b>/40 (${Math.round((a.score / 40) * 100)}%)</td><td>${fmtTime(a.seconds)}</td><td><a href="#/results?id=${a.id}">Review →</a></td></tr>`).join("")}
+                <tr><td>${new Date(a.date).toLocaleString()}</td><td>${setName(a)}</td><td><b>${a.score}</b>/${a.total || 40} (${Math.round((a.score / (a.total || 40)) * 100)}%)</td><td>${fmtTime(a.seconds)}</td><td><a href="#/results?id=${a.id}">Review →</a></td></tr>`).join("")}
               </tbody>
             </table>
             <button class="linkish" id="clearHist">Clear exam history</button>
@@ -544,7 +625,9 @@
       </section>
       <section>
         <h2>Practice mastery</h2>
-        <div class="panel">${topicBars(Object.keys(T).map((k) => [k, pb[k] || 0, counts[k] || 0]))}</div>
+        <div class="grid sets">
+          ${SETS.map((s) => `<div class="panel"><h3>${setIcon(s)} ${s.name}</h3>${mastery(s)}</div>`).join("")}
+        </div>
       </section>`;
     const c = document.getElementById("clearHist");
     if (c) c.onclick = () => { if (confirm("Delete all exam attempts?")) { store.set("history", []); route(); } };
@@ -563,7 +646,7 @@
         <section class="panel guide" id="g-${k}">
           <h2>${t.icon} ${t.name}</h2>
           ${G[k] || ""}
-          <p class="practice-links">Practice: ${(byTopic[k] || []).map((id) => `<a href="#/practice?topic=${k}&q=${id}">#${id}</a>`).join(" ")}</p>
+          <p class="practice-links">Practice (${SET.label}): ${(byTopic[k] || []).map((id) => `<a href="#/practice?topic=${k}&q=${id}&set=${SET.key}">#${id}</a>`).join(" ")}</p>
         </section>`).join("")}
       <section class="panel guide">
         <h2>🎯 Test-taking tips</h2>
@@ -594,6 +677,32 @@
   document.getElementById("burger").onclick = () => document.body.classList.toggle("nav-open");
   document.querySelectorAll(".nav a").forEach((a) => a.addEventListener("click", () => document.body.classList.remove("nav-open")));
 
-  if (document.readyState === "complete") route();
-  else window.addEventListener("load", route);
+  async function start() {
+    app.innerHTML = `<div class="panel empty">Loading questions…</div>`;
+    try {
+      const bank = await window.loadQuestionBank();
+      SETS = bank.sets;
+      T = bank.topics;
+      // One-time move of progress saved before question sets existed.
+      const old = store.get("progress", null);
+      if (old && !store.get("progress:sample", null)) store.set("progress:sample", old);
+      if (old) store.del("progress");
+      useSet(store.get("set", SETS[0].key));
+      window.QUESTION_SETS = SETS; // handy for debugging in the console
+      route();
+    } catch (e) {
+      app.innerHTML = `
+        <div class="panel load-error">
+          <h2>Couldn't load the questions</h2>
+          <p>${e.message}</p>
+          ${e.fileProtocol || location.protocol === "file:" ? `
+          <p>Browsers block a page opened straight from a file from reading <code>questions.xlsx</code>.
+          Double-click <b>preview.bat</b> in the project folder, or run
+          <code>python -m http.server 8000</code> there and open <a href="http://localhost:8000">http://localhost:8000</a>.</p>
+          <p>The live GitHub Pages site doesn't have this problem.</p>` : ""}
+        </div>`;
+    }
+  }
+  if (document.readyState === "complete") start();
+  else window.addEventListener("load", start);
 })();

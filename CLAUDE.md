@@ -4,10 +4,11 @@ Static study site for the **USA Junior AI Olympiad (USA-J-AIO)** junior division
 
 ## Stack & constraints
 
-- Plain HTML/CSS/JS. **No build step, no frameworks, no npm.** It must work by opening `index.html` straight from disk (`file://`) and on GitHub Pages. Don't use `fetch()` for local data; data is loaded with `<script>` tags.
-- External assets are limited to the KaTeX CDN (`katex@0.16.9`, pinned) and Google Fonts (Inter, JetBrains Mono).
+- Plain HTML/CSS/JS. **No build step, no frameworks, no npm.**
+- **Questions live in `questions.xlsx`**, the single source of truth. The browser reads it at runtime with SheetJS (`js/data.js`). Because this uses `fetch()`, the site must be served over http: GitHub Pages, or `preview.bat` / `python -m http.server 8000` locally. Opening `index.html` via `file://` shows a "couldn't load" message on purpose.
+- External assets are limited to the KaTeX CDN (`katex@0.16.9`), the SheetJS CDN (`cdnjs xlsx/0.18.5`) and Google Fonts (Inter, JetBrains Mono). All versions are pinned.
 - `.nojekyll` must stay so GitHub Pages serves the files as-is.
-- Progress is saved in `localStorage` under keys prefixed `usajaio:` (`progress`, `exam`, `history`, `theme`). Every access goes through the `store` wrapper in `app.js` and is wrapped in try/catch.
+- Progress is saved in `localStorage` under keys prefixed `usajaio:` (`progress:<setKey>`, `set`, `exam`, `history`, `theme`). Every access goes through the `store` wrapper in `app.js` and is wrapped in try/catch.
 
 ## Files
 
@@ -15,23 +16,32 @@ Static study site for the **USA Junior AI Olympiad (USA-J-AIO)** junior division
 |---|---|
 | `index.html` | Page shell: header/nav, `#app` mount point, footer, script tags |
 | `css/style.css` | All styles. Design tokens live on `:root` and `[data-theme="dark"]` |
-| `js/questions.js` | `window.TOPICS` and `window.QUESTIONS` (40 problems, answers, explanations) |
+| `questions.xlsx` | Question bank. Sheets: `Sets`, `Questions` (official), `AI Mock 1`, `Topics`, `How to edit` |
+| `js/data.js` | `loadQuestionBank()`: reads and validates the xlsx (all sets), converts cells to HTML |
+| `preview.bat` | Starts a local server on :8000 and opens the browser |
 | `js/guide.js` | `window.GUIDE`: study-guide HTML for each topic key |
 | `js/app.js` | Hash router plus views: home, `#/guide`, `#/practice`, `#/exam`, `#/results`, `#/history` |
 | `usa-j-aio-sample-problems.pdf` | Original official sample set (source of truth for problems and answer key) |
 
-## Question data format
+## Question bank format (`questions.xlsx`)
 
-```js
-{ id, topic /* key of TOPICS */, stem /* HTML */, choices /* 5 HTML strings, A–E */, answer /* "A"–"E" */, explanation /* HTML */ }
-```
-- Math uses LaTeX inside `$…$` (inline) or `$$…$$` (display). It is rendered by KaTeX auto-render after each view renders (`renderMath()`).
-- Inside normal template literals, LaTeX backslashes must be doubled (`\\frac`). Helpers at the top of `questions.js`: `code()` escapes HTML and makes a code block, `mat()`/`m()` build bmatrix, `table()` builds a data table.
-- The answers must match the PDF's answer key (page 18). After editing, verify with:
+- **Sets** sheet: `key | label | name | sheet | ai_generated | description`, one row per question set. The site offers each set through a switcher (home cards, practice page, exam start screen).
+  - `sample` → sheet `Questions`: the 40 **official** sample problems. Never edit their wording or answers.
+  - `ai1` → sheet `AI Mock 1`: 40 **AI-generated** questions (same topic mix and difficulty). They show an "AI-generated" badge. Keep the explanations free of option letters, so choices can be reordered.
+  - Add a set by adding a sheet with the same header row plus a row in Sets.
+- In the app, the current set is `SET` and its questions are `Q`. Per-set storage: `progress:<setKey>`. Exam state and history attempts store `set`, and results/review always use the attempt's own set.
+- **Question sheet** columns (every set): `id | topic | question | A | B | C | D | E | answer | explanation`. The header row must stay exactly like this.
+  - `topic` must be a `key` from the **Topics** sheet (`key | name | icon`). Unknown topics fall back to "Other" with a console warning.
+  - `E` may be blank (4-choice question). `answer` is a letter that must match a non-empty choice. Invalid rows are skipped with a `console.warn`.
+  - Questions are shown sorted by `id`.
+- Cell content: LaTeX between `$…$` / `$$…$$` (single backslashes in the cell, e.g. `\begin{bmatrix}`). Code goes between lines of ```` ``` ```` (raw code, not HTML-escaped). HTML tags are allowed. In `question` and `explanation`, plain-text paragraphs separated by a blank line are wrapped in `<p>`.
+- `js/guide.js` is keyed by topic key, so a new topic needs a matching `GUIDE` entry or its guide section is empty.
+- The answers must match the PDF's answer key (page 18). Check with:
   ```bash
-  node -e "global.window={};require('./js/questions.js');console.log(window.QUESTIONS.map(q=>q.answer).join(''))"
+  python -c "from openpyxl import load_workbook;ws=load_workbook('questions.xlsx')['Questions'];print(''.join(str(r[8].value) for r in ws.iter_rows(min_row=2) if r[0].value))"
   # expected: CEEAEBBBEDDBABADEEBAAADCEECDACCDCCDCADBB
   ```
+- To edit the xlsx from Python, use `openpyxl` (installed). Keep the data validations (topic dropdown, A–E dropdown).
 
 ## UI style (keep consistent)
 
@@ -44,11 +54,11 @@ Static study site for the **USA Junior AI Olympiad (USA-J-AIO)** junior division
 
 ## Checking changes
 
-- Syntax: `node --check js/app.js`
-- Visual: render with headless Edge (no Playwright installed):
+- Syntax: `node --check js/app.js && node --check js/data.js`
+- Visual: start `python -m http.server 8765` in the background, then render with headless Edge (no Playwright installed). Stop the server afterwards.
   ```bash
   "/c/Program Files (x86)/Microsoft/Edge/Application/msedge.exe" --headless=new --disable-gpu --hide-scrollbars \
     --window-size=1300,900 --virtual-time-budget=8000 --screenshot="<scratchpad>/shot.png" \
-    "file:///C:/Users/Tao/claude_prj/test_prepair/index.html#/practice?q=16"
+    "http://localhost:8765/#/practice?q=16"
   ```
   Use `--dump-dom` instead of `--screenshot` to check that KaTeX rendered (count `class="katex"`).

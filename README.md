@@ -6,6 +6,9 @@ A website to help students prepare for the **USA Junior AI Olympiad (USA-J-AIO)*
 
 ## Features
 
+- **Two question sets** you can switch between at any time:
+  - 📘 **Example questions**: the 40 official USA-J-AIO sample problems.
+  - 🤖 **AI mock test**: 40 new AI-written questions with the same topics and difficulty (not official). These are marked with an "AI-generated" badge.
 - **Study Guide**: key ideas for each of the 9 topics (data & features, ML basics, neural networks, linear algebra, training, evaluation, Python, generative models, responsible AI).
 - **Practice**: all 40 official sample problems. Filter by topic or by "missed / not tried", get instant feedback, and read a worked explanation for each one.
 - **Mock Exam**: a timed run (40 questions, 60 minutes) with a question palette, flagging, and auto-submit when time runs out. The timer and answers survive a page refresh.
@@ -19,22 +22,22 @@ Progress is saved in the browser's `localStorage`. There is no server and no acc
 ```
 index.html          page shell
 css/style.css       styles
-js/questions.js     the 40 problems, answer key, explanations, topic tags
+questions.xlsx      question bank: edit this to add or change questions
+js/data.js          reads questions.xlsx in the browser
 js/guide.js         study-guide notes
 js/app.js           app logic (routing, practice, exam, results)
 usa-j-aio-sample-problems.pdf   original sample set
+preview.bat         local preview (Windows)
 ```
 
 It is plain HTML, CSS and JavaScript, with no build step. Math is rendered with [KaTeX](https://katex.org) from a CDN.
 
 ## Run locally
 
-Open `index.html` in a browser, or serve the folder:
+The site reads `questions.xlsx`, and browsers only allow that over `http://`, so serve the folder instead of double-clicking `index.html`:
 
-```bash
-python -m http.server 8000
-# then visit http://localhost:8000
-```
+- **Windows:** double-click `preview.bat`.
+- **Any OS:** run `python -m http.server 8000` and visit http://localhost:8000.
 
 ## Deploy to GitHub Pages
 
@@ -43,19 +46,16 @@ python -m http.server 8000
 3. Under **Build and deployment**, set **Source** to *Deploy from a branch*, pick **main** and **/ (root)**, then click **Save**.
 4. After a minute the site is live at `https://<your-username>.github.io/test_prepair/`.
 
-## Adding questions
+## Adding or editing questions
 
-Add an object to the `QUESTIONS` array in `js/questions.js`:
+All question sets live in `questions.xlsx`. Open it in Excel (or upload it to Google Sheets and download it back as .xlsx), edit it, save, then commit and push. The live site picks up the changes in a minute or two.
 
-```js
-{
-  id: 41, topic: "eval",            // topic key from TOPICS
-  stem: `<p>Question text with math $x^2$</p>`,
-  choices: ["A text", "B text", "C text", "D text", "E text"],
-  answer: "C",
-  explanation: `<p>Why C is correct.</p>`,
-}
-```
+- **Sets** sheet: the list of question sets. Each row points to the tab that holds its questions.
+- **Questions** (official) and **AI Mock 1** sheets: one row per question, with columns `id | topic | question | A | B | C | D | E | answer | explanation`.
+- **Topics** sheet: the topic list. The `topic` column in Questions is a dropdown of these keys.
+- **How to edit** sheet: formatting help. In short, use `$x^2$` for math, put code between lines of three backticks, and HTML tags work too.
+
+Rows with an invalid answer or missing choices are skipped. Details are shown in the browser console (F12).
 
 ## Disclaimer
 

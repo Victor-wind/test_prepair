@@ -127,6 +127,33 @@ code, pre { font-family: "JetBrains Mono", ui-monospace, Consolas, monospace; fo
 .pill { font-size: .8rem; font-weight: 600; padding: .2rem .65rem; border-radius: 999px; }
 .pill-ok { background: var(--ok-soft); color: var(--ok); }
 .pill-bad { background: var(--bad-soft); color: var(--bad); }
+.pill-ai { background: var(--oc-bg); color: #b45309; border: 1px solid var(--oc-bd); white-space: nowrap; }
+.pill-official { background: var(--oa-bg); color: #1d4ed8; border: 1px solid var(--oa-bd); }
+:root[data-theme="dark"] .pill-ai { color: #fdba74; }
+:root[data-theme="dark"] .pill-official { color: #93c5fd; }
+h1 .pill { font-size: .8rem; vertical-align: middle; margin-left: .4rem; font-weight: 600; letter-spacing: 0; }
+.head-right { display: inline-flex; align-items: center; gap: .6rem; }
+
+/* Question-set switcher and cards */
+.set-bar { display: flex; justify-content: center; margin-bottom: 1rem; }
+.seg button { border: none; background: none; font: inherit; padding: .35rem .9rem; border-radius: 9px; color: var(--muted); font-size: .9rem; font-weight: 500; cursor: pointer; }
+.seg button:hover { color: var(--text); }
+.seg button.on { background: var(--primary-soft); color: var(--primary-strong); }
+.set-seg { padding: 5px; }
+.set-seg button { padding: .5rem 1.2rem; font-size: .98rem; }
+.intro-set { padding-bottom: 1.1rem; margin-bottom: 1.1rem; border-bottom: 1px solid var(--border); }
+.intro-set p { margin: .6rem 0 0; }
+.grid.sets { grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); }
+.set-card { display: flex; flex-direction: column; gap: .35rem; border-width: 1.5px; }
+.set-card.current { border-color: var(--primary-tint); box-shadow: 0 0 0 4px var(--primary-soft), var(--shadow); }
+.set-card h3 { font-size: 1.2rem; margin: .35rem 0 0; }
+.set-card p { margin: 0; }
+.set-top { display: flex; align-items: center; gap: .6rem; }
+.set-icon { font-size: 1.6rem; }
+.set-current { margin-left: auto; }
+.set-stats { display: flex; flex-wrap: wrap; gap: .4rem 1.1rem; font-size: .9rem; color: var(--muted); margin-top: .5rem; }
+.set-stats b { color: var(--text); }
+.set-actions { display: flex; gap: .6rem; margin-top: .9rem; }
 
 /* ---------- Home ---------- */
 .hero { display: grid; grid-template-columns: 1.6fr 1fr; gap: 2rem; align-items: center; margin-top: 0; }
