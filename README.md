@@ -6,9 +6,9 @@ A website to help students prepare for the **USA Junior AI Olympiad (USA-J-AIO)*
 
 ## Features
 
-- **Two question sets** you can switch between at any time:
+- **Five question sets** you can switch between at any time:
   - 📘 **Example questions**: the 40 official USA-J-AIO sample problems.
-  - 🤖 **AI mock test**: 40 new AI-written questions with the same topics and difficulty (not official). These are marked with an "AI-generated" badge.
+  - 🤖 **AI mock 1–4**: four tests of 40 new AI-written questions each, with the same topics and difficulty (not official). These are marked with an "AI-generated" badge.
 - **Study Guide**: key ideas for each of the 9 topics (data & features, ML basics, neural networks, linear algebra, training, evaluation, Python, generative models, responsible AI).
 - **Practice**: all 40 official sample problems. Filter by topic or by "missed / not tried", get instant feedback, and read a worked explanation for each one.
 - **Mock Exam**: a timed run (40 questions, 60 minutes) with a question palette, flagging, and auto-submit when time runs out. The timer and answers survive a page refresh.
@@ -51,7 +51,7 @@ The site reads `questions.xlsx`, and browsers only allow that over `http://`, so
 All question sets live in `questions.xlsx`. Open it in Excel (or upload it to Google Sheets and download it back as .xlsx), edit it, save, then commit and push. The live site picks up the changes in a minute or two.
 
 - **Sets** sheet: the list of question sets. Each row points to the tab that holds its questions.
-- **Questions** (official) and **AI Mock 1** sheets: one row per question, with columns `id | topic | question | A | B | C | D | E | answer | explanation`.
+- **Questions** (official) and **AI Mock 1**–**AI Mock 4** sheets: one row per question, with columns `id | topic | question | A | B | C | D | E | answer | explanation`.
 - **Topics** sheet: the topic list. The `topic` column in Questions is a dropdown of these keys.
 - **How to edit** sheet: formatting help. In short, use `$x^2$` for math, put code between lines of three backticks, and HTML tags work too.
 

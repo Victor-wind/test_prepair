@@ -8,6 +8,7 @@ Static study site for the **USA Junior AI Olympiad (USA-J-AIO)** junior division
 - **Questions live in `questions.xlsx`**, the single source of truth. The browser reads it at runtime with SheetJS (`js/data.js`). Because this uses `fetch()`, the site must be served over http: GitHub Pages, or `preview.bat` / `python -m http.server 8000` locally. Opening `index.html` via `file://` shows a "couldn't load" message on purpose.
 - External assets are limited to the KaTeX CDN (`katex@0.16.9`), the SheetJS CDN (`cdnjs xlsx/0.18.5`) and Google Fonts (Inter, JetBrains Mono). All versions are pinned.
 - `.nojekyll` must stay so GitHub Pages serves the files as-is.
+- **Cache busting:** GitHub Pages sends `Cache-Control: max-age=600`, so `index.html` links local CSS/JS with `?v=N`. **Bump `N` on every change to `css/` or `js/`.** Otherwise browsers can mix a new `index.html` with an old cached script and show a blank page. (`questions.xlsx` is fetched with `cache: "no-cache"`, so it needs no bump.)
 - Progress is saved in `localStorage` under keys prefixed `usajaio:` (`progress:<setKey>`, `set`, `exam`, `history`, `theme`). Every access goes through the `store` wrapper in `app.js` and is wrapped in try/catch.
 
 ## Files
@@ -16,7 +17,7 @@ Static study site for the **USA Junior AI Olympiad (USA-J-AIO)** junior division
 |---|---|
 | `index.html` | Page shell: header/nav, `#app` mount point, footer, script tags |
 | `css/style.css` | All styles. Design tokens live on `:root` and `[data-theme="dark"]` |
-| `questions.xlsx` | Question bank. Sheets: `Sets`, `Questions` (official), `AI Mock 1`, `Topics`, `How to edit` |
+| `questions.xlsx` | Question bank. Sheets: `Sets`, `Questions` (official), `AI Mock 1`–`AI Mock 4`, `Topics`, `How to edit` |
 | `js/data.js` | `loadQuestionBank()`: reads and validates the xlsx (all sets), converts cells to HTML |
 | `preview.bat` | Starts a local server on :8000 and opens the browser |
 | `js/guide.js` | `window.GUIDE`: study-guide HTML for each topic key |
@@ -27,7 +28,7 @@ Static study site for the **USA Junior AI Olympiad (USA-J-AIO)** junior division
 
 - **Sets** sheet: `key | label | name | sheet | ai_generated | description`, one row per question set. The site offers each set through a switcher (home cards, practice page, exam start screen).
   - `sample` → sheet `Questions`: the 40 **official** sample problems. Never edit their wording or answers.
-  - `ai1` → sheet `AI Mock 1`: 40 **AI-generated** questions (same topic mix and difficulty). They show an "AI-generated" badge. Keep the explanations free of option letters, so choices can be reordered.
+  - `ai1`–`ai4` → sheets `AI Mock 1`–`AI Mock 4`: 40 **AI-generated** questions each (same topic mix and difficulty as the official set, with correct letters balanced 8 per letter). Each test uses different scenarios; don't duplicate questions across tests. They show an "AI-generated" badge. Keep the explanations free of option letters, so choices can be reordered.
   - Add a set by adding a sheet with the same header row plus a row in Sets.
 - In the app, the current set is `SET` and its questions are `Q`. Per-set storage: `progress:<setKey>`. Exam state and history attempts store `set`, and results/review always use the attempt's own set.
 - **Question sheet** columns (every set): `id | topic | question | A | B | C | D | E | answer | explanation`. The header row must stay exactly like this.

@@ -159,7 +159,7 @@
         <div class="hero-text">
           <p class="eyebrow">USA Junior AI Olympiad · Junior Division</p>
           <h1>Get ready for the <span class="accent">USA-J-AIO</span></h1>
-          <p class="lead">Practice with the official sample problems or an AI-generated mock test, read a worked explanation for every question, and take timed mock exams: 40 questions in 60 minutes.</p>
+          <p class="lead">Practice with the official sample problems or ${SETS.filter((s) => s.ai).length > 1 ? `${SETS.filter((s) => s.ai).length} AI-generated mock tests` : "an AI-generated mock test"}, read a worked explanation for every question, and take timed mock exams: 40 questions in 60 minutes.</p>
           <div class="cta">
             <a class="btn primary" href="#/practice">Start practicing</a>
             <a class="btn" href="#/exam">Take a mock exam</a>
