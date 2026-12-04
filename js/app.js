@@ -25,6 +25,9 @@
   // Practice progress is tracked separately for each question set.
   const getProgress = (key) => store.get("progress:" + (key || SET.key), {});
   const setProgress = (p) => store.set("progress:" + SET.key, p);
+  // Last answer letter the user picked for each practice question, per set.
+  const getPicks = () => store.get("picks:" + SET.key, {});
+  const savePick = (id, L) => { const p = getPicks(); p[id] = L; store.set("picks:" + SET.key, p); };
 
   // ---------- Question sets ----------
   const findSet = (key) => SETS.find((s) => s.key === key);
@@ -300,7 +303,7 @@
             <h2>Answer Options</h2>
             ${prog[q.id] ? `<span class="pill ${prog[q.id].correct ? "pill-ok" : "pill-bad"}">${prog[q.id].correct ? "Solved before" : "Missed before"}</span>` : `<span class="muted small">Keys A–E</span>`}
           </header>
-          <div id="opts">${optionsHTML(q)}</div>
+          <div id="opts">${optionsHTML(q, { selected: getPicks()[q.id] })}</div>
           <div class="a-actions">
             <button class="btn soft" id="submit" disabled>Submit Answer</button>
             <button class="linkish" id="reveal">Show solution</button>
@@ -321,7 +324,7 @@
       const others = list.filter((x) => x.id !== qid);
       if (others.length) location.hash = link({ q: others[Math.floor(Math.random() * others.length)].id });
     };
-    document.getElementById("reset").onclick = () => { if (confirm("Clear all practice progress?")) { setProgress({}); route(); } };
+    document.getElementById("reset").onclick = () => { if (confirm("Clear all practice progress?")) { setProgress({}); store.del("picks:" + SET.key); route(); } };
     if (q) { wirePractice(q, next ? link({ q: next }) : null); }
   }
 
@@ -330,12 +333,14 @@
     const submit = document.getElementById("submit");
     const reveal = document.getElementById("reveal");
     const fb = document.getElementById("feedback");
-    let selected = null, done = false;
+    let selected = getPicks()[q.id] || null, done = false;
+    if (selected) submit.disabled = false;
 
     const bind = () => optsEl.querySelectorAll(".opt").forEach((b) => (b.onclick = () => choose(b.dataset.letter)));
     function choose(L) {
       if (done) return;
       selected = L;
+      savePick(q.id, L);
       optsEl.querySelectorAll(".opt").forEach((b) => {
         const on = b.dataset.letter === L;
         b.classList.toggle("selected", on); b.setAttribute("aria-checked", on);
