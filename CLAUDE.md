@@ -6,10 +6,10 @@ Static study site for the **USA Junior AI Olympiad (USA-J-AIO)** junior division
 
 - Plain HTML/CSS/JS. **No build step, no frameworks, no npm.**
 - **Questions live in `questions.xlsx`**, the single source of truth. The browser reads it at runtime with SheetJS (`js/data.js`). Because this uses `fetch()`, the site must be served over http: GitHub Pages, or `preview.bat` / `python -m http.server 8000` locally. Opening `index.html` via `file://` shows a "couldn't load" message on purpose.
-- External assets are limited to the KaTeX CDN (`katex@0.16.9`), the SheetJS CDN (`cdnjs xlsx/0.18.5`) and Google Fonts (Inter, JetBrains Mono). All versions are pinned.
+- External assets are limited to the KaTeX CDN (`katex@0.16.9`), the SheetJS CDN (`cdnjs xlsx/0.18.5`) and Google Fonts (Lato, JetBrains Mono). All versions are pinned.
 - `.nojekyll` must stay so GitHub Pages serves the files as-is.
 - **Cache busting:** GitHub Pages sends `Cache-Control: max-age=600`, so `index.html` links local CSS/JS with `?v=N`. **Bump `N` on every change to `css/` or `js/`.** Otherwise browsers can mix a new `index.html` with an old cached script and show a blank page. (`questions.xlsx` is fetched with `cache: "no-cache"`, so it needs no bump.)
-- Progress is saved in `localStorage` under keys prefixed `usajaio:` (`progress:<setKey>`, `set`, `exam`, `history`, `theme`). Every access goes through the `store` wrapper in `app.js` and is wrapped in try/catch.
+- Progress is saved in `localStorage` under keys prefixed `usajaio:` (`progress:<setKey>`, `picks:<setKey>` = last chosen letter per practice question, restored on revisit; `set`, `exam`, `history`, `theme`). Every access goes through the `store` wrapper in `app.js` and is wrapped in try/catch.
 
 ## Files
 
@@ -47,9 +47,9 @@ Static study site for the **USA Junior AI Olympiad (USA-J-AIO)** junior division
 ## UI style (keep consistent)
 
 - Light theme by default (`data-theme="light"` on `<html>`). Dark mode only when the user toggles it.
-- Clean, airy look: light gray background, white rounded panels (`.panel`, 18px radius, soft shadow), lavender primary (`--primary`).
+- Clean learning-platform look (inspired by Khan Academy, but no KA name, logo or marks): Lato font, near-white background, white panels with thin gray borders (`.panel`, 8px radius, minimal shadow), one strong blue primary (`--primary: #1865f2`), 4px-radius bold flat buttons, blue underline on the active nav link.
 - Practice and exam screens: a status bar on top (progress pill, "Question X of N", correct/incorrect counts or timer), then two panels side by side: the question (`.q-panel`) and "Answer Options" (`.a-panel`).
-- Answer options are pastel pills, one color per letter (`.opt.o-a` … `.o-e`, colors from the `--oa-*` … `--oe-*` tokens). Short choices use a 2-column grid (`isCompact()`).
+- Answer options are plain white rows with a gray-outlined letter circle (`.opt`, `.opt-letter`). Selected: blue border, light-blue fill, filled blue circle, other choices fade. Revealed: green (correct) / red (wrong). The `.o-a` … `.o-e` classes remain in the markup but have no styles. Short choices use a 2-column grid (`isCompact()`).
 - Code font ligatures are disabled, so `>=` stays as typed.
 - The user asked for **no hints and no streak counter**. A reference screenshot was for visual style only, not features.
 
