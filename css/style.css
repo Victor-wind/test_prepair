@@ -268,8 +268,11 @@ button.opt:hover:not(:disabled) { transform: translateY(-1px); box-shadow: 0 4px
 :root[data-theme="dark"] .opt-letter { background: rgba(0,0,0,.2); }
 .opt-text { flex: 1; min-width: 0; overflow-x: auto; overflow-y: hidden; }
 .opt-mark { flex: none; font-weight: 700; font-size: 1.15rem; margin-right: .25rem; }
-.opt.selected { box-shadow: 0 0 0 5px color-mix(in srgb, var(--ring) 55%, transparent); }
-.opt.selected .opt-letter { background: var(--surface); border-width: 2px; font-weight: 700; }
+.opt.selected, button.opt.selected:hover:not(:disabled) { border-color: var(--primary-strong); box-shadow: 0 0 0 3px var(--primary), 0 6px 18px color-mix(in srgb, var(--primary) 30%, transparent); transform: none; }
+.opt.selected .opt-text { font-weight: 600; }
+.opt.selected .opt-letter { background: var(--primary); border-color: var(--primary); color: #fff; font-weight: 700; }
+.opts:not(.revealed):has(.opt.selected) .opt:not(.selected) { opacity: .6; }
+.opts:not(.revealed):has(.opt.selected) .opt:not(.selected):hover { opacity: 1; }
 .opts.revealed .opt { cursor: default; }
 .opt.dim { opacity: .45; }
 .opt.correct { box-shadow: 0 0 0 3px var(--ok); }
