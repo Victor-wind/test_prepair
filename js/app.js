@@ -8,7 +8,8 @@
   let Q = [];      // SET.questions
   let T = {};
   const LETTERS = ["A", "B", "C", "D", "E"];
-  const EXAM_MINUTES = 60;
+  // Same pace as the real exam (40 questions in 60 minutes): 90 seconds per question.
+  const examMinutes = (n) => Math.round(n * 1.5);
   const app = document.getElementById("app");
 
   // ---------- Storage (safe) ----------
@@ -404,14 +405,14 @@
         </div>` : ""}
         <h3>Instructions</h3>
         <ul>
-          <li>This exam contains <b>${Q.length} questions</b> from <b>${SET.name}</b>. You have <b>60 minutes</b>.</li>
+          <li>This exam contains <b>${Q.length} questions</b> from <b>${SET.name}</b>. You have <b>${examMinutes(Q.length)} minutes</b>.</li>
           <li>Every question is multiple choice. Exactly one answer is correct.</li>
           <li>You can move between questions, change answers, and flag questions to revisit.</li>
           <li>The exam submits itself when time runs out. Refreshing the page keeps your answers and the timer.</li>
           <li>Answers and explanations are hidden until you submit. Have scratch paper ready.</li>
         </ul>
         <label class="check"><input type="checkbox" id="shuffle"> Shuffle question order</label>
-        <div class="a-actions left"><button class="btn primary big" id="start">Start the 60-minute exam</button></div>
+        <div class="a-actions left"><button class="btn primary big" id="start">Start the ${examMinutes(Q.length)}-minute exam</button></div>
       </div>`;
     wireSetPicker("examSet", () => {
       if (location.hash !== "#/exam") history.replaceState(null, "", "#/exam");
@@ -420,7 +421,7 @@
     document.getElementById("start").onclick = () => {
       const order = document.getElementById("shuffle").checked ? shuffle(Q.map((q) => q.id)) : Q.map((q) => q.id);
       const now = Date.now();
-      const ex = { set: SET.key, startedAt: now, endsAt: now + EXAM_MINUTES * 60 * 1000, order, answers: {}, flags: {}, cur: 0 };
+      const ex = { set: SET.key, startedAt: now, endsAt: now + examMinutes(Q.length) * 60 * 1000, order, answers: {}, flags: {}, cur: 0 };
       setExam(ex);
       examRunner(ex);
     };
@@ -645,8 +646,17 @@
     Q.forEach((q) => (byTopic[q.topic] = byTopic[q.topic] || []).push(q.id));
     const G = window.GUIDE;
     app.innerHTML = `
-      <div class="page-head"><h1>Study guide</h1><p class="muted">The core ideas behind the sample problems, organized by topic.</p></div>
+      <div class="page-head"><h1>Study guide</h1><p class="muted">The core ideas behind the sample problems and every item on the official syllabus, organized by topic.</p></div>
       <nav class="toc">${Object.entries(T).map(([k, t]) => `<a href="#/guide" data-jump="g-${k}">${t.icon} ${t.name}</a>`).join("")}</nav>
+      ${(window.SYLLABUS || []).length ? `
+      <section class="panel guide syllabus">
+        <h2>📋 Official syllabus</h2>
+        <p class="muted">What the junior division covers, and where each item is explained below.</p>
+        <div class="syllabus-grid">${window.SYLLABUS.map(([area, items]) => `
+          <div><h3>${area}</h3><ul>${items.map(([text, k]) => `
+            <li>${text} ${T[k] ? `<a href="#/guide" data-jump="g-${k}">→ ${T[k].name}</a>` : ""}</li>`).join("")}</ul></div>`).join("")}
+        </div>
+      </section>` : ""}
       ${Object.entries(T).map(([k, t]) => `
         <section class="panel guide" id="g-${k}">
           <h2>${t.icon} ${t.name}</h2>

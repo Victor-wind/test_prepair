@@ -350,6 +350,10 @@ details.review[open] > summary { border-bottom: 1px solid var(--border); }
 .panel.guide { margin: 1rem 0; }
 .guide ul { padding-left: 1.2rem; }
 .guide li { margin: .45rem 0; }
+.guide h3 { margin: 1.25rem 0 .25rem; font-size: 1.02rem; }
+.syllabus-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 0 1.5rem; }
+.syllabus-grid h3 { margin-top: .75rem; }
+.syllabus li a { font-size: .85rem; font-weight: 700; white-space: nowrap; }
 .practice-links { margin-top: 1rem; padding-top: .75rem; border-top: 1px solid var(--border); font-size: .9rem; color: var(--muted); }
 .practice-links a { margin-right: .4rem; font-weight: 700; }
 
