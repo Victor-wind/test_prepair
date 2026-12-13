@@ -17,7 +17,7 @@ Static study site for the **USA Junior AI Olympiad (USA-J-AIO)** junior division
 |---|---|
 | `index.html` | Page shell: header/nav, `#app` mount point, footer, script tags |
 | `css/style.css` | All styles. Design tokens live on `:root` and `[data-theme="dark"]` |
-| `questions.xlsx` | Question bank. Sheets: `Sets`, `Questions` (official), `AI Mock 1`–`AI Mock 4`, `AI Linear Algebra`, `Topics`, `How to edit` |
+| `questions.xlsx` | Question bank. Sheets: `Sets`, `Questions` (official), `AI Mock 1`–`AI Mock 4`, `AI Linear Algebra`, `AI Linear Algebra HS`, `Topics`, `How to edit` |
 | `js/data.js` | `loadQuestionBank()`: reads and validates the xlsx (all sets), converts cells to HTML |
 | `preview.bat` | Starts a local server on :8000 and opens the browser |
 | `js/guide.js` | `window.GUIDE`: study-guide HTML for each topic key |
@@ -29,7 +29,7 @@ Static study site for the **USA Junior AI Olympiad (USA-J-AIO)** junior division
 - **Sets** sheet: `key | label | name | sheet | ai_generated | description`, one row per question set. The site offers each set through a switcher (home cards, practice page, exam start screen).
   - `sample` → sheet `Questions`: the 40 **official** sample problems. Never edit their wording or answers.
   - `ai1`–`ai4` → sheets `AI Mock 1`–`AI Mock 4`: 40 **AI-generated** questions each (same topic mix and difficulty as the official set, with correct letters balanced 8 per letter). Each test uses different scenarios; don't duplicate questions across tests. They show an "AI-generated" badge. Keep the explanations free of option letters, so choices can be reordered.
-  - `la1` → sheet `AI Linear Algebra`: 50 **AI-generated** `linalg`-only questions (10 correct answers per letter), not copies of the official samples or of the mock tests' linear algebra questions. 1–30 match the junior samples' difficulty; 31–50 are harder, at high-school USA-NA-AIO Round 1 level (projections, rank, SVD, eigenvalues, PCA, least squares).
+  - `la1` → sheet `AI Linear Algebra` (50 questions, 10 correct answers per letter) and `la2` → sheet `AI Linear Algebra HS` (20 questions): **AI-generated** `linalg`-only drills, not copies of the official samples or of the mock tests' linear algebra questions. `la1` matches the junior samples' difficulty; `la2` is harder, at high-school USA-NA-AIO Round 1 level (projections, rank, SVD, eigenvalues, PCA, least squares). They were one 50-question set until the split; `migrateLinalgSplit()` in `app.js` moves saved progress for old `la1` ids 31–50 to `la2` ids 1–20.
   - Add a set by adding a sheet with the same header row plus a row in Sets. Sets can have any number of questions: the exam timer is 90 seconds per question (`examMinutes()` in `app.js`), so 40 questions → 60 min.
 - In the app, the current set is `SET` and its questions are `Q`. Per-set storage: `progress:<setKey>`. Exam state and history attempts store `set`, and results/review always use the attempt's own set.
 - **Question sheet** columns (every set): `id | topic | question | A | B | C | D | E | answer | explanation`. The header row must stay exactly like this.

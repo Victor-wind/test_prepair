@@ -692,6 +692,27 @@
   document.getElementById("burger").onclick = () => document.body.classList.toggle("nav-open");
   document.querySelectorAll(".nav a").forEach((a) => a.addEventListener("click", () => document.body.classList.remove("nav-open")));
 
+  // One-time move after the linear algebra drill was split in two:
+  // old la1 questions 31–50 are now la2 questions 1–20.
+  function migrateLinalgSplit() {
+    if (store.get("migrated:la-split", false)) return;
+    ["progress", "picks"].forEach((kind) => {
+      const old = store.get(kind + ":la1", null);
+      if (!old) return;
+      const keep = {}, moved = store.get(kind + ":la2", {});
+      Object.keys(old).forEach((id) => {
+        if (+id > 30) { if (!(id - 30 in moved)) moved[id - 30] = old[id]; }
+        else keep[id] = old[id];
+      });
+      store.set(kind + ":la1", keep);
+      if (Object.keys(moved).length) store.set(kind + ":la2", moved);
+    });
+    // An unfinished exam over the old 50-question set can't be resumed.
+    const ex = store.get("exam", null);
+    if (ex && ex.set === "la1" && (ex.order || []).some((id) => id > 30)) store.del("exam");
+    store.set("migrated:la-split", true);
+  }
+
   async function start() {
     app.innerHTML = `<div class="panel empty">Loading questions…</div>`;
     try {
@@ -702,6 +723,7 @@
       const old = store.get("progress", null);
       if (old && !store.get("progress:sample", null)) store.set("progress:sample", old);
       if (old) store.del("progress");
+      migrateLinalgSplit();
       useSet(store.get("set", SETS[0].key));
       window.QUESTION_SETS = SETS; // handy for debugging in the console
       route();
