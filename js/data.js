@@ -1,6 +1,6 @@
 // Loads question sets and topics from questions.xlsx (via SheetJS).
 // Sheet "Sets":      key | label | name | sheet | ai_generated | description   (one row per question set)
-// Question sheets:   id | topic | question | A | B | C | D | E | answer | explanation
+// Question sheets:   id | topic | question | A | B | C | D | E | answer | explanation | details | followup | followup_answer
 // Sheet "Topics":    key | name | icon
 (function () {
   "use strict";
@@ -105,6 +105,10 @@
         stem: toHTML(question, true),
         choices: choices.map((c) => toHTML(c, false)),
         explanation: toHTML(r.explanation, true),
+        // Optional columns: longer walkthrough, and a harder follow-up with its answer.
+        details: toHTML(r.details, true),
+        followup: toHTML(r.followup, true),
+        followupAnswer: toHTML(r.followup_answer, true),
       });
     });
     questions.sort((a, b) => a.id - b.id);

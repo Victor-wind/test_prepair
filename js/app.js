@@ -127,6 +127,19 @@
     return `<div class="pbar" role="progressbar" aria-valuenow="${pct}" aria-valuemin="0" aria-valuemax="100">
       <div class="pbar-fill" style="width:${Math.max(pct, 0)}%"></div><span class="pbar-label">${pct}%</span></div>`;
   }
+  // Short explanation, then the step-by-step walkthrough and a follow-up question (both optional).
+  function solutionHTML(q) {
+    return `
+      <div class="explanation">${q.explanation}</div>
+      ${q.details ? `<section class="sol-steps"><h3>Step by step</h3><div class="explanation">${q.details}</div></section>` : ""}
+      ${q.followup ? `
+        <section class="followup">
+          <h3>Try a harder one</h3>
+          <div class="explanation">${q.followup}</div>
+          ${q.followupAnswer ? `<details><summary>Show answer</summary><div class="explanation">${q.followupAnswer}</div></details>` : ""}
+        </section>` : ""}`;
+  }
+
   function optionsHTML(q, opts) {
     const { selected, answer, reveal, isStatic } = opts || {};
     const Tag = isStatic ? "div" : "button";
@@ -363,7 +376,7 @@
       fb.innerHTML = `
         <div class="panel feedback ${revealOnly ? "" : ok ? "ok" : "bad"}">
           <div class="fb-title">${revealOnly ? "Solution" : ok ? "🎉 Correct!" : `Not quite. You chose ${selected}.`} <span class="muted">The answer is <b>${q.answer}</b>.</span></div>
-          <div class="explanation">${q.explanation}</div>
+          ${solutionHTML(q)}
           ${nextHref ? `<div class="fb-actions"><a class="btn primary" href="${nextHref}">Next question →</a></div>` : ""}
         </div>`;
       renderMath(fb);
@@ -592,7 +605,7 @@
         <div class="review-body">
           <div class="stem">${q.stem}</div>
           ${optionsHTML(q, { selected: given, answer: q.answer, reveal: true, isStatic: true })}
-          <div class="feedback inline"><div class="explanation">${q.explanation}</div></div>
+          <div class="feedback inline">${solutionHTML(q)}</div>
         </div>
       </details>`;
   }

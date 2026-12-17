@@ -299,6 +299,15 @@ button.opt:hover:not(:disabled) .opt-letter { border-color: var(--primary); colo
 .explanation { overflow-x: auto; }
 .explanation p { margin: .5rem 0; }
 .explanation ul { margin: .5rem 0; padding-left: 1.2rem; }
+.explanation ol { margin: .5rem 0; padding-left: 1.5rem; }
+.explanation ol li { margin: .4rem 0; }
+.sol-steps { margin-top: 1.25rem; padding-top: 1rem; border-top: 1px solid var(--border); }
+.sol-steps h3, .followup h3 { margin: 0 0 .25rem; font-size: 1.05rem; }
+.followup { margin-top: 1.25rem; padding: 1rem 1.2rem; border: 1px solid var(--border); border-radius: var(--radius); background: var(--primary-soft); }
+.followup summary { display: inline-block; list-style: none; cursor: pointer; margin-top: .25rem; color: var(--primary); font-weight: 700; }
+.followup summary::-webkit-details-marker { display: none; }
+.followup summary:hover { text-decoration: underline; }
+.followup details[open] > summary { margin-bottom: .25rem; }
 .fb-actions { margin-top: 1rem; }
 .feedback.inline { margin-top: 1rem; padding: 1rem 1.2rem; border-radius: var(--radius); background: var(--surface-2); }
 .q-nav { display: flex; justify-content: space-between; align-items: center; margin-top: 1.25rem; }
